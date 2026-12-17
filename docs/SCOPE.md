@@ -501,7 +501,7 @@ shaping pass, RL is within the CI of CTA.
 A diagnostic tool for a real AGV fleet, per "Direction change (2026-10-13)": where and why robots get stuck, what
 precedes a manual reset, and which resets were avoidable. Built against synthetic VDA 5050-shaped logs from this
 simulator; the real value needs a client log sample (open operator item). Brief and sprint map S5-S9:
-laptop-scheduler `jobs/wr-s5-stuck-analyser.md`. Code under `fleet/`.
+a private repo, `jobs/wr-s5-stuck-analyser.md`. Code under `fleet/`.
 
 ### Write-up (formerly Sprint 5)
 
@@ -548,7 +548,7 @@ Decisions:
   diagnostic tool for a real AGV fleet (where and why robots get stuck, what precedes a manual reset, avoidable
   resets). Buildable against synthetic VDA 5050-shaped logs emitted by this simulator; the real value needs a client
   log sample, which is the open operator item. Brief and sprint map (S5 structured path + ledger, S6 messy text + typed labeller, S7 Spark/Delta + dbt/Dagster,
-  S8 models, S9 deploy/CI/demo, cross-cutting checklist): laptop-scheduler `jobs/wr-s5-stuck-analyser.md`. Code
+  S8 models, S9 deploy/CI/demo, cross-cutting checklist): a private repo, `jobs/wr-s5-stuck-analyser.md`. Code
   under `fleet/` here (private repo), extracted to a public repo in S9; no client data in any repo, ever.
 
 ### Sprint 5 / S5A: fleet state emitter (message contract)
@@ -624,7 +624,7 @@ known, so the output is independent of in-batch order and of where a read bounda
 - Transitions: one row per state change per robot `(run, zone, robot, ts, from_state, to_state, cell, order_id)`; the
   first message of a robot has from_state `NONE`.
 
-**Decision ledger** (`decisions` table, append-only, modelled on restaurant-brain `BrainDecision`). Columns: id (hex
+**Decision ledger** (`decisions` table, append-only, modelled on another project's `BrainDecision`). Columns: id (hex
 sha1 of dedup_key), run, decided_at (event epoch s), recorded_at (wall epoch s), kind, subject, claim (JSON string),
 claim_version (1), rationale (one line), expected, grade_after (event epoch s), status (`open`), outcome, graded_at,
 error, verdict, dedup_key. `dedup_key = "<kind>:<subject>:<episode start ISO>"`: EVENT time, not wall time (a flat-out
@@ -867,7 +867,7 @@ numbers.
 
 ### Sprint 8: the closed loop. CLOSED 2026-10-14 (claim: "it does not", at 30 seeds)
 
-Brief: laptop-scheduler `jobs/wr-s5-stuck-analyser.md` "Sprint 8". The analyst finds the bad floor, the planner
+Brief: a private repo, `jobs/wr-s5-stuck-analyser.md` "Sprint 8". The analyst finds the bad floor, the planner
 avoids it, and reality grades both. Results are in README "Sprint 8, analyst half" and "Sprint 8: the closed loop".
 
 - [x] S8A `floor` disturbance preset (PR #12, f694d49). Severity curve, 30 seeds. The Sprint 8 regime is 80 cells,
@@ -992,7 +992,7 @@ Results are in README "Sprint 10", printed by `scripts/sprint8_tables.py` sectio
 ### Sprint 12: where the shift goes (2026-10-20)
 
 Results are in README "Sprint 12", printed by `scripts/sprint8_tables.py` sections (o) and (p). Reports: this
-repo's `reports/wr-lane-s12a-time-budget.md` and `reports/wr-dev-lit-fleet-management.md`; laptop-scheduler
+repo's `reports/wr-lane-s12a-time-budget.md` and `reports/wr-dev-lit-fleet-management.md`; a private repo,
 `reports/wr-lane-s12b-deadlock-gapmap.md` and `reports/wr-dev-s12a-readme.md`. Names follow
 `docs/LITERATURE.md` Part 2.
 
@@ -1033,7 +1033,7 @@ repo's `reports/wr-lane-s12a-time-budget.md` and `reports/wr-dev-lit-fleet-manag
 
 ### Sprint 13: a real shift (2026-10-20)
 
-Results are in README "Sprint 13", printed by `scripts/sprint8_tables.py` section (q). Reports: laptop-scheduler
+Results are in README "Sprint 13", printed by `scripts/sprint8_tables.py` section (q). Reports: a private repo,
 `reports/wr-lane-s13a-moroop-budget.md`; data notes in `docs/LITERATURE.md` Part 2b.
 
 - [x] S13A MoRoOp adapter and time budget (PR #49, e5d0808). `fleet/adapters/moroop.py`; results
@@ -1093,7 +1093,7 @@ Literature: `docs/LITERATURE.md` Parts 4 to 6. Reports: `reports/wr-lane-s14a-se
       absence 11/661 at 341.2 FA/h, no window shared with the map's 31.
       `amoc_absence-8h.json` was recomputed in the docs job (69b0378): the queue's stub guard
       `grep -q 'detector\":\"absence'` (same for `cusum`) cannot match the escaped quotes inside the claim string,
-      so it always writes a stub. It happened to be true for the CUSUM. Fix the queue template in laptop-scheduler
+      so it always writes a stub. It happened to be true for the CUSUM. Fix the queue template in a private repo
       (operator).
 - **Part 3 Q1 after S14C: DROP, on three signals** (recorded by the S14C docs job; applying it is the operator's
   call). With 8 hours of traffic the absence test flags, but it misses 98% of windows at more false alarms than the

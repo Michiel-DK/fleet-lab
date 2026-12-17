@@ -49,3 +49,5 @@ Gate (builder's numbers, not re-run by the main loop): tests 1318 OK (skipped 12
    OUT. Pass 2 should delete it or mark it as incomplete.
 
 Nothing was merged and master is unchanged.
+
+**Closing note (17 Dec 2026).** PR #61 was merged on 6 Nov 2026 with the failure above unfixed: `plot_hotspots` still assumes non-negative cells and test (d) still accepts exit 0 or 1. The verdict line at the top is the state on 30 Oct 2026.
