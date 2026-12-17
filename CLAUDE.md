@@ -1,4 +1,4 @@
-# warehouse-rl — can a learned policy beat CTA on pick-rate, and recover from stuck robots better than a rule?
+# fleet-lab — a finished record of experiments on robot-fleet stall analysis (first named warehouse-rl)
 
 Environment TA-RWARE (vendored under `vendor/`, never edited). Everything here is CPU only, local, deterministic per
 seed. Plan, review findings, sprint checklists and the compute profile: `docs/SCOPE.md`. Current state and the queue:

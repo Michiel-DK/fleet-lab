@@ -1,4 +1,4 @@
-"""Append-only decision ledger (modelled on restaurant-brain BrainDecision): first write wins, grading fields stamped once.
+"""Append-only decision ledger (modelled on another project's BrainDecision): first write wins, grading fields stamped once.
 
 dedup_key = "<kind>:<subject>:<episode start ISO>" uses EVENT time, not wall time: a flat-out replay decides thousands of
 episodes per wall minute, so wall-time keys would collide and a re-run of the same files would not be a no-op.

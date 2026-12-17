@@ -1,16 +1,18 @@
 # fleet-lab
 
+**Status: lab, finished (standby).** A finished research record: what was tried on robot-fleet stall analysis, what survived, with the negatives left in. It does not become a service. No further experiments since 6 Nov 2026. The last notebook section is dated 30 Oct 2026; the last change before this README was refreshed on 17 Dec 2026 is from 14 Nov 2026.
+
 A record of experiments on robot-fleet stall analysis, with every number tied to a results file in this tree and the negatives left in. It started as a reinforcement-learning question (can a learned policy beat the simulator's heuristic at recovering stuck robots, and at task assignment) and turned into a diagnostic tool measured on a simulator and on one public real-robot log.
 
 **What survived:** the per-robot time budget, the stall list with its caveat, the blocking number as a comparison between floors, and the hotspot map as a diagnosis of the worst cells after the fact.
 
 **What did not:** everything learned, every hand-written recovery rule, the map as a forecast, routing on the map, early warning of a blockage; keeping less of the log (report by exception, S18): identical, not worth it.
 
-The name is the original question, and that question was not answered: the learned recovery policy was killed by its own criterion in Sprint 3 and learned task assignment was never built. Everything after that is what the measurement harness turned up instead.
+The repo was first named `warehouse-rl`, after the original question (the Python package under `src/` still is), and that question was not answered: the learned recovery policy was killed by its own criterion in Sprint 3 and learned task assignment was never built. Everything after that is what the measurement harness turned up instead.
 
 The work was produced with an agent pipeline, Claude Code lanes with adversarial reviewers behind a test gate, under the rules in `CLAUDE.md`; the commits carry the trailers. Direction, kill criteria, the reward design and every change to a metric were the author's decisions. `docs/PROCESS.md` says what the pipeline did and what the author did.
 
-Everything below the "Setup" heading is the lab notebook in sprint order; this page is the summary. The confidence intervals behind each row are in the section the row points to.
+Everything from the heading "The notebook" down is the lab notebook in sprint order; the part above it is the summary. The confidence intervals behind each row are in the section the row points to.
 
 ## What was tried, and what survived
 
@@ -18,28 +20,28 @@ Everything below the "Setup" heading is the lab notebook in sprint order; this p
 |---|---|---|
 | Learned stuck recovery (double DQN, warm start, priced abandons) | Killed. The net abandoned every stuck task: 0 deliveries against the timeout baseline | Sprint 3 |
 | Learned task assignment, the original question | Never built. Plan and kill criteria in `docs/SCOPE.md` Sprint 4 | SCOPE |
-| Dispatch that skips frozen robots (stuck-aware CTA), routing around other robots (`cta_care`) | Within noise. Paired delta against CTA inside +/-0.7 lines/h at every breakdown rate and fleet size | Sprint 2 |
-| Hand-written recovery rules and a call-a-human rung, against the simulator's timeout | None beats the timeout at any breakdown rate; call-human is below it at every rate | Sprint 3 |
-| A hotspot map against "last hour's spots" (persistence) | Within noise: precision 0.925 against 0.932 at the top 20 cells | (j) |
+| Dispatch that skips frozen robots (stuck-aware CTA), routing around other robots (`cta_care`) | Within noise, with one small loss. Stuck-aware dispatch: paired delta against CTA inside +/-0.7 lines/h at every breakdown rate (-0.43 at rate 1, the only CI that excludes 0). `cta_care`: -1.54 to +0.24 lines/h across fleet sizes, every CI contains 0 | Sprint 2 |
+| Hand-written recovery rules and a call-a-human rung, against the simulator's timeout | None beats the timeout at a plausible breakdown rate (1 to 2 per robot-hour). One tuned rule is ahead at rate 8 (+0.86, CI +0.19 to +1.54, 1 of 32 comparisons); call-human is below the timeout at every rate | Sprint 3 |
+| A hotspot map (decayed) against the plain stall count of the same hour (persistence) | Within noise: precision 0.925 against 0.932 at the top 20 cells | (j) |
 | The same map against the true bad cells (floor truth) | Precision 0.965 at the top 20 cells, recall 0.241; 44% of the bad cells are never driven over | S8B |
 | Routing robots around the map | 15.6% of the floor's loss recovered, CI includes 0; an oracle that knows the floor gets 22.7% | Sprint 8, (a) |
-| Routing on a sticky floor (p 0.9-0.99), dose over the map weight | The strongest weight recovers 11.1% of the floor's loss against an oracle's 15.9% | Sprint 8, sticky |
+| Routing on a sticky floor (p 0.9-0.99), dose over the map weight | The best fixed weight in the tables (32) recovers 11.1% of the floor's loss, against 15.9% for the oracle at weight 4. Not in the tables: a map run at weight 64 and an oracle run at weight 32, both in `results/closed_loop_sticky/`; the overview page shows that oracle at 26.9% (22.4% to 31.4%) | Sprint 8, sticky; `docs/overview/` |
 | Tuning the map-to-cost transform by random search, held out | Mixed. Beats the weight-4 map at p 0.9-0.99, worse than weight 32 at p 0.8-0.95 | Sprint 8, guidance |
 | Lessons that persist (a hot cell still hot next window) against chance | Above chance at every window: 18 of 25 against a chance mean of 0.241, lift 2.99; no CI | Sprint 8, lessons |
 | Early warning of a blockage the planner cannot see | Not solved. Best while open: the map catches 6 of 50 at 177.8 false alarms per zone-hour; CUSUM 2 of 50 at none | (k), (n), (t), (u) |
 | A false-alarm gate on the map's forecasts | 1,391 false forecasts on an undisturbed run become 2 or 5, and recall goes with them: 1 of 50 cells | (l) |
-| Per-robot time budget | Stuck time 20.81% of AGV time on an undisturbed floor, 32.05% on a sticky one; real log 0.42% | (o), (q) |
-| A stall list that leaves station stops out | Real log: stuck runs 567 to 6, both labelled stops kept. A plain 60 s timer gets 10 runs with the same hits | (r), (s), (w1) |
+| Per-robot time budget | Stuck time under the bounded station rule (S14A): 20.81% of AGV time on an undisturbed floor, 32.95% on a sticky one; real log 0.675%. The first rule gave 20.81%, 32.05% and 0.42% | (s); first rule (o), (q) |
+| A stall list that leaves station stops out | Real log, same bounded rule (S14A): stuck runs 567 to 6, both labelled stops kept. A plain 60 s timer gets 10 runs with the same hits | (r), (s), (w1) |
 | Keeping less of the log (report by exception, S18) | Identical, not worth it. At a 30 s heartbeat every answer is identical at the first identical rung on both runs, but the reduced log gzips only 1.1820 times smaller than gzip of the full log on the simulator (line ratio 1.5021) and 1.0001 times on the real log (line ratio 1.0003), below the 3:1 reference | (y) |
 | "Blocked by" only when the neighbour is on the robot's route | 8% to 31% of neighbour-cause episodes have the neighbour on the route | (v) |
 | A blocking number per shift | Three times higher on the sticky floor; rank correlation 0.04 with truth stuck time, so not a validated gauge | (p), (w2) |
-| The real log's own records as labels (ROS diagnostics, dispatcher events) | Mixed. Component errors cover 0.19% of the span; the two uncaused stalls stay uncaused. Two stalls, not a rate | (x1), (x2), (x3) |
+| The real log's own records as labels (ROS diagnostics, dispatcher events) | Mixed. Component errors cover 0.19% of the span and give the two uncaused stalls no cause: one stays uncaused, the other is filed as a robot fault on 1 s of overlap. With those errors counted as faults, the bounded rule's real-log stuck time is 0.48% and its stuck runs 4. Two stalls, not a rate | (x1), (x2), (x3) |
 
 ## Speed and coverage
 
 | | Figure | Where |
 |---|---|---|
-| Batch ingest | 2,789 messages per second, 6,912,000 messages, 12 robots, one laptop | `results/fleet/benchmark.json` |
+| Batch ingest | 2,789 messages per second, 6,912,000 messages, 96 robots (8 zones x 12), one laptop | `results/fleet/benchmark.json` |
 | Re-grading an eight-hour shift | 4.4 to 4.7 s | Sprint 14E |
 | Real log | 132,838 rows read, 0 rejected by our parser | (q) |
 
@@ -70,6 +72,8 @@ It needs a log in the fleet-state contract (`docs/SCOPE.md` "S5A", files named `
 
 Descriptive, not graded: this log carries no right answers, so no figure here is a hit rate. The blocking number compares shifts; it does not say where.
 
+Known and not fixed: the last step, `fleet/report.py`, assumes cell coordinates of 0 or more (it also draws `hotspots.png`). On a log with negative cells it can exit 1 with an `IndexError` in `plot_hotspots`, after `report.md` was written without its header. It does so on MoRoOp shift 1: `fleet/tests/test_fleet_run_on_log.py` accepts exit 0 or 1 there for that reason, and the S19A lane report under `reports/` has the finding. The four earlier outputs are written before that step.
+
 A log in any other shape needs an adapter; `fleet/adapters/moroop.py` is the worked example.
 
 ## Reproducing
@@ -94,6 +98,8 @@ Replay of one CTA episode: open `results/replay_small.html` in a browser (made b
 The `harness/` submodule is the private dev harness. Clone without `--recurse-submodules`; nothing below needs it.
 
 Absolute simulator numbers in this README are macOS arm64 numbers; Linux gives different absolute values (A* tie-breaking) and the same paired comparisons. See [docs/PLATFORM.md](docs/PLATFORM.md).
+
+Python 3.10 (`scripts/setup.sh` was tested on pyenv Python 3.10.6, and CI uses 3.10).
 
 ```
 ./scripts/setup.sh
@@ -132,7 +138,7 @@ SD is ddof=1 and the CI is Student-t (t = 2.045, 29 df). The minimum detectable 
 
 **Decision:** no episode length makes a 5% effect detectable at 30 seeds; at 5000 steps it would take 572 seeds per policy. For the operator: 500 steps needs 93 seeds per policy for the same 5% (about 21 s of compute per policy on 8 workers, against about 21 min for 572 seeds at 5000).
 
-Why SD grows with length: some episodes deadlock and never recover. Seed 4 delivers 33 at both 2000 and 5000 steps; seed 17 freezes at 35 deliveries with 1 stuck and 25 clashes at every length (the built-in recovery never fires); seed 16 collapses between 2000 and 5000. The distribution is bimodal, so the MDE at 2000 and 5000 is driven by about three seeds, not by spread among normal episodes.
+Why SD grows with length: some episodes deadlock and never recover. Seed 4 delivers 33 at both 2000 and 5000 steps; seed 17 freezes at 35 deliveries with 1 stuck and 25 clashes at 2000 and 5000 steps (at 500 steps it has 25 deliveries, 0 stucks and 25 clashes; the built-in recovery never fires); seed 16 collapses between 2000 and 5000. The distribution is bimodal, so the MDE at 2000 and 5000 is driven by about three seeds, not by spread among normal episodes.
 
 **Warm-up for Sprint 2:** no discard (W = 0), and no long episodes. Episodes are deterministic per seed, so each longer run extends the shorter one (deliveries are non-decreasing across lengths for all 30 seeds). On the 25 seeds that do not collapse, the rates per window are 54.4 lines/h (steps 0-500), 51.8 (500-2000) and 53.1 (2000-5000). There is no start-up transient to discard; the falling per-length mean (53.7 to 49.4 to 47.0) comes from deadlocks piling up.
 
@@ -583,17 +589,17 @@ fleet/emit.py (simulator, host)        fleet/ingest.py (same pipeline for both s
 | resolution agreement (`order_dropped` vs simulator abandon) | 0.981 | 1.0 |
 | cause agreement with a proximity proxy | 0.907 | 0.938 |
 
-Low precision is mostly a definition gap, not noise. The detector flags every robot that is stopped with an order for 30 s or more. Ground truth counts only stops that the simulator itself flags as stuck. Batch precision with the two named split classes taken out of the denominator: 3,561 / (16,506 - 5,600) = 0.33 without `by_design`, and 3,561 / (16,506 - 5,600 - 7,246) = 0.97 without `frozen` too. Whether a robot waiting at a shelf for 30 s counts as "stuck" is a definition the client has to give us (open operator item). Cause agreement is **not cause accuracy**. The simulator does not expose which robot blocks which, so the score compares the detector's cause with a proximity proxy built from the same public data. Cause accuracy against real ground truth is not measured. A further 12,076 batch episodes are `faulted_self`, and in every one of them the robot is frozen at `t_entry`.
+Low precision is mostly a definition gap, not noise. The detector flags every robot that is stopped with an order for 30 s or more. Ground truth counts only stops that the simulator itself flags as stuck. Batch precision with the two named split classes taken out of the denominator: 3,561 / (16,506 - 5,600) = 0.33 without `by_design`, and 3,561 / (16,506 - 5,600 - 7,246) = 0.97 without `frozen` too. Whether a robot waiting at a shelf for 30 s counts as "stuck" is a definition the client has to give us (open operator item; never settled, no further experiments since 6 Nov 2026). Cause agreement is **not cause accuracy**. The simulator does not expose which robot blocks which, so the score compares the detector's cause with a proximity proxy built from the same public data. Cause accuracy against real ground truth is not measured. A further 12,076 batch episodes are `faulted_self`, and in every one of them the robot is frozen at `t_entry`.
 
 **Decision ledger, batch** (`fleet/grade.py`, one pass after the ingest; the live run's grades were never run, so all of its decisions are still `open`). `stuck_cause`: 7,251 confirmed, 135 refuted, 21,196 inconclusive out of 28,582. Three in four are inconclusive by construction (`fleet/fleet_analyser/grade.py`). The 13,804 `traffic` and `unknown` claims have no grading rule. A `faulted_self` claim is confirmed only when the episode ends with `fault_cleared`. A blocked claim is confirmed only when the robot moved after its named blocker recovered. `avoidable_reset`: 1,821 calls, a reset happened in 1,406, not in 415. The report itself calls "avoidable" near-tautological at 5 s steps: it is every closed `blocked_by_faulted` episode. So these 1,821 are a count, not a finding.
 
-**Report excerpt** (`results/fleet/s5_benchmark/batch/report.md`, 28,582 countable episodes). Duration p50 270 s, p95 1,250 s. Stuck to resolution p50 240 s, p95 1,220 s. Cause mix: unknown 12,597, faulted_self 12,076, blocked_by_faulted 1,825, traffic 1,207, blocked_by_stuck 877. Resolution: order_dropped 15,843, fault_cleared 7,030, moved 5,650, unresolved 59. Top hotspot: zone 6 cell 7-15 with 63 episodes. The load is very uneven across zones under the same preset. Robots in zones 1, 4, 5 and 6 have 390 to 613 episodes each, zones 2 and 3 have 69 to 122, and zones 0 and 7 have 13 to 40. So the top-20 hotspot list comes entirely from zones 1, 4, 5 and 6. This is a seed effect that has not been investigated, and no reading is put on it here.
+**Report excerpt** (`results/fleet/s5_benchmark/batch/report.md`, 28,582 countable episodes). Duration p50 270 s, p95 1,250 s. Stuck to resolution p50 240 s, p95 1,220 s. Cause mix: unknown 12,597, faulted_self 12,076, blocked_by_faulted 1,825, traffic 1,207, blocked_by_stuck 877. Resolution: order_dropped 15,843, fault_cleared 7,030, moved 5,650, unresolved 59. Top hotspot: zone 6 cell 7-15 with 63 episodes. The load is very uneven across zones under the same preset. Robots in zones 1, 4, 5 and 6 have 390 to 613 episodes each, zones 2 and 3 have 68 to 122, and zones 0 and 7 have 13 to 40. So the top-20 hotspot list comes entirely from zones 1, 4, 5 and 6. This is a seed effect that has not been investigated, and no reading is put on it here.
 
-**Prior art (13 Oct check, rechecked 15 and 18 Oct; fourteen vendors, per-capability table in [docs/COMPETITION.md](docs/COMPETITION.md)).** The dashboard is not new: InOrbit's docs list an "Incidents" map overlay, a "Position (heatmap)" overlay in Time Capsule and SEV-rated incident definitions (https://www.inorbit.ai/docs), Formant's incident-management docs cover threshold events, timelines and analytics dashboards (https://docs.formant.io/docs/incident-management) and its map heatmap overlay is for "spotting where robots repeatedly stop, get stuck, or dwell" (https://docs.formant.io/docs/getting-started-map-heatmap-overlay.md), OTTO's docs correlate task failures with place and have hand-drawn cost zones (https://docs.ottomotors.com), Formant and InOrbit document vendor-agnostic live ingest, MiR Insights advertises bottleneck heatmaps in marketing only, and Ocado (6 River Systems) advertises zones and routing that adjust to live congestion (https://ocadointelligentautomation.com/ocado-iq). Forecast grading, persistence-graded lessons, time-to-detect reporting and a graded decision ledger were not found in the two doc trees we could search in full (Formant, InOrbit) nor on OTTO's public tech-docs pages, and none of the three documents a forecast of stall locations, although failure or bottleneck anticipation is claimed in press or marketing by Exotec, Geek+, Dematic, AutoStore and GreyOrange. MiR, Locus, Geek+, Exotec, Dematic, AutoStore, Symbotic, Körber (Infios), Zebra/Fetch, 6 River Systems and GreyOrange keep their docs behind a login or publish none, and OTTO's help centre is behind a login, so for those twelve every absence is UNTESTED and "not on the shelf" is established for two vendors, not for the market.
+**Prior art (13 Oct check, rechecked 15 and 18 Oct on fourteen vendors; nineteen since 22 Oct 2026, per-capability table in [docs/COMPETITION.md](docs/COMPETITION.md)).** The dashboard is not new: InOrbit's docs list an "Incidents" map overlay, a "Position (heatmap)" overlay in Time Capsule and SEV-rated incident definitions (https://www.inorbit.ai/docs), Formant's incident-management docs cover threshold events, timelines and analytics dashboards (https://docs.formant.io/docs/incident-management) and its map heatmap overlay is for "spotting where robots repeatedly stop, get stuck, or dwell" (https://docs.formant.io/docs/getting-started-map-heatmap-overlay.md), OTTO's docs correlate task failures with place and have hand-drawn cost zones (https://docs.ottomotors.com), Formant and InOrbit document vendor-agnostic live ingest, MiR Insights advertises bottleneck heatmaps in marketing only, and Ocado (6 River Systems) advertises zones and routing that adjust to live congestion (https://ocadointelligentautomation.com/ocado-iq). Forecast grading, persistence-graded lessons, time-to-detect reporting and a graded decision ledger were not found in the two doc trees we could search in full (Formant, InOrbit) nor on OTTO's public tech-docs pages, and none of the three documents a forecast of stall locations, although failure or bottleneck anticipation is claimed in press or marketing by Exotec, Geek+, Dematic, AutoStore and GreyOrange. MiR, Locus, Geek+, Exotec, Dematic, AutoStore, Symbotic, Körber (Infios), Zebra/Fetch, 6 River Systems and GreyOrange keep their docs behind a login or publish none, and OTTO's help centre is behind a login, so for those twelve every absence is UNTESTED and "not on the shelf" is established for two vendors, not for the market. On 22 Oct 2026 five vendors were added (Amazon Robotics, Hai Robotics, Brightpick, Vecna Robotics, Seegrid), none with a public doc tree: the claim holds for two vendors and is unknown for seventeen of nineteen.
 
 **Caveats.**
-- The logs are synthetic and clean: zero rejects, zero gaps and zero duplicates is what a simulator produces, not what a real fleet produces. Sprint 6 adds messy text and noise on purpose.
-- The parser expects the VDA 5050 state shape. A real client sample needs a mapping file (`fleet/mapping/<client>.yaml`) and the client's own definitions of "stuck" and "manual reset". Neither exists yet.
+- The logs are synthetic and clean: zero rejects, zero gaps and zero duplicates is what a simulator produces, not what a real fleet produces. Sprint 6 was planned to add messy text and noise on purpose; it was not built.
+- The parser expects the VDA 5050 state shape. A real client sample needs a mapping file (`fleet/mapping/<client>.yaml`) and the client's own definitions of "stuck" and "manual reset". Neither exists yet (not done; no further experiments since 6 Nov 2026).
 - Simulator rules, not a real warehouse: no claim transfers to a real fleet.
 - The numbers are from one run on one laptop (10 cores, 16 GB), macOS-arm64 only.
 - The Grafana dashboard is provisioned, but the benchmark run took no screenshot, so none is shown here.
@@ -608,19 +614,21 @@ The closed loop of Sprint 8 is "the analyst finds the bad floor, the planner avo
 
 Severity on the medium map, `stuck_aware_cta` with the `timeout` recovery, 30 seeds x 500 steps (`results/stuck_aware_cta_tarware-medium-8agvs-4pickers-globalobs-v1_500_{floor-light,floor-heavy,cfg-*}_timeout.json`; reference = undisturbed CTA, `results/cta_tarware-medium-8agvs-4pickers-globalobs-v1_500.json`):
 
-| bad cells | p range | pick-rate (lines/h) | 95% CI | floor skips / episode |
+| bad cells | p range | pick-rate (lines/h) | 95% CI (Student-t) | floor skips / episode |
 |---|---|---|---|---|
-| 0 (undisturbed CTA) | - | 53.66 | +/- 2.33 | 0 |
-| 6 (`floor-light`) | 0.05-0.25 | 52.99 | +/- 2.54 | 5 |
-| 12 (`floor-heavy`) | 0.2-0.6 | 53.62 | +/- 2.06 | 35 |
-| 40 | 0.3-0.7 | 51.02 | +/- 2.04 | 167 |
-| 80 | 0.3-0.7 | 47.52 | +/- 1.60 | 305 |
-| 120 | 0.5-0.9 | 34.85 | +/- 1.84 | 950 |
-| 200 | 0.5-0.9 | 28.42 | +/- 1.73 | 1278 |
+| 0 (undisturbed CTA) | - | 53.66 | +/- 2.43 | 0 |
+| 6 (`floor-light`) | 0.05-0.25 | 52.99 | +/- 2.65 | 5 |
+| 12 (`floor-heavy`) | 0.2-0.6 | 53.62 | +/- 2.15 | 35 |
+| 40 | 0.3-0.7 | 51.02 | +/- 2.13 | 167 |
+| 80 | 0.3-0.7 | 47.52 | +/- 1.67 | 305 |
+| 120 | 0.5-0.9 | 34.85 | +/- 1.92 | 950 |
+| 200 | 0.5-0.9 | 28.42 | +/- 1.81 | 1278 |
+
+The half-widths are the Student-t ones the files store (`ci95_low`, `ci95_high`), as in the Sprint 2 and Sprint 8 tables. Until 17 Dec 2026 this table showed 1.96 x SE instead (+/- 2.33, 2.54, 2.06, 2.04, 1.60, 1.84, 1.73), which is what `scripts/plot_sprint8.py` draws as the error bars of the figure below.
 
 ![floor severity](results/floor_severity.png)
 
-The two committed presets are too mild to measure; the Sprint 8 regime is `{"floor": {"cells": 80, "p": [0.3, 0.7]}}`, an 11% loss. Caveat: cells are drawn uniformly over the highway; real floor damage clusters on busy aisles. A traffic-weighted draw is a later one-lane change.
+The two committed presets are too mild to measure; the Sprint 8 regime is `{"floor": {"cells": 80, "p": [0.3, 0.7]}}`, an 11% loss. Caveat: cells are drawn uniformly over the highway; real floor damage clusters on busy aisles. A traffic-weighted draw is a later one-lane change (not done; no further experiments since 6 Nov 2026).
 
 ### The hotspot map (S8B)
 
@@ -673,7 +681,7 @@ The floor loss is undisturbed - none = 6.14 lines/h (11.4%), paired per seed. `n
 
 60% of the top-20 forecasts are still in the top 20 an hour later. Precision, recall and Spearman are unchanged.
 
-**Replay page.** [`docs/replay/index.html`](docs/replay/index.html) (opens from disk, no server needed) replays one zone (seed 0, 500 steps) in three panels on one timeline: the hidden floor, the extractor's counters and the analyst's map (two publishes, at steps 250 and 499). You can toggle a re-run of the same seed with the map switched on. Its grades are the pre-S8D count grade. Its with-map layer is in-sample (the final map of that same episode, on from step 0). The page has not yet been checked in a browser.
+**Replay page.** [`docs/replay/index.html`](docs/replay/index.html) (opens from disk, no server needed) replays one zone (seed 0, 500 steps) in three panels on one timeline: the hidden floor, the extractor's counters and the analyst's map (two publishes, at steps 250 and 499). You can toggle a re-run of the same seed with the map switched on. Its grades are the pre-S8D count grade. Its with-map layer is in-sample (the final map of that same episode, on from step 0). The page has not yet been checked in a browser (no check is recorded; no further experiments since 6 Nov 2026).
 
 **Caveats.**
 - The floor is a uniform draw over the 380 highway cells. Real damage clusters on busy aisles. What a traffic-weighted draw would do is untested, and it could move either arm.
@@ -686,7 +694,7 @@ The floor loss is undisturbed - none = 6.14 lines/h (11.4%), paired per seed. `n
 
 ## Sprint 8: sticky floor routing, dose-response and guidance tuning (2026-10-16)
 
-The README had no sticky-routing section before this one. The sticky regime (80 cells, p 0.9-0.99) is the default of the live demo (`docs/DEMO.md` section 8). Follow-ups to the closed loop above. The routing ones (a-c) all use `stuck_aware_cta` + `timeout` on the medium map, every arm paired per seed against `none`; (d) and (e) grade the analyser itself. Everything between this paragraph and "Reading the numbers" is the output of `.venv/bin/python scripts/sprint8_tables.py`, which reads the JSONs it names. Only its headings were demoted one level. In-sample and held-out are side by side so the gap stays visible. The oracle runs at alpha 4 in every regime. `map_aN` is the cost map at alpha N, and `map_tuned` is the tuned transform, with its parameters printed in (c). Updated 2026-10-16 (evening) with alphas 8 and 16 at p 0.6-0.9 and p 0.8-0.95, guidance tuning on p 0.8-0.95, time to detect and the lesson_persist chance rate.
+The README had no sticky-routing section before this one. The sticky regime (80 cells, p 0.9-0.99) is the default of the live demo (`docs/DEMO.md` section 8). Follow-ups to the closed loop above. The routing ones (a-c) all use `stuck_aware_cta` + `timeout` on the medium map, every arm paired per seed against `none`; (d) and (e) grade the analyser itself. Everything between this paragraph and "Reading the numbers" is the output of `.venv/bin/python scripts/sprint8_tables.py`, which reads the JSONs it names. Only its headings were demoted one level. In-sample and held-out are side by side so the gap stays visible. The oracle runs at alpha 4 in every regime in these tables. `map_aN` is the cost map at alpha N, and `map_tuned` is the tuned transform, with its parameters printed in (c). Updated 2026-10-16 (evening) with alphas 8 and 16 at p 0.6-0.9 and p 0.8-0.95, guidance tuning on p 0.8-0.95, time to detect and the lesson_persist chance rate.
 
 #### (a) Dose-response: map benefit by floor stickiness (30 seeds x 500 steps)
 
@@ -805,7 +813,8 @@ Chance = for each lesson, the share of its own candidate pool (every cell with >
   - The alpha-4 map's share separates from zero from p 0.6 up, but its point estimate shrinks as the floor gets stickier.
   - Alphas 8 and 16 sit between 4 and 32 and do not clear zero at p 0.6-0.9. Their mean pick-rates are equal to the third decimal in both new regimes. The per-seed rows and the skip/route counts differ (checked against the per-arm JSONs), so this is a tie in the sum on the 1.44 lines/h grid of a 500-step run, not a copied result.
   - The sticky regime's summary has no alpha-8 arm. A `results/closed_loop_sticky/map_a8/` result exists on disk but was never aggregated into that summary, so it is not shown.
-  - The oracle clears zero from p 0.6 up. It runs at alpha 4 only, so it bounds the information at that penalty, not the achievable gain.
+  - The oracle clears zero from p 0.6 up. In these tables it runs at alpha 4 only, so it bounds the information at that penalty, not the achievable gain.
+  - Three more sticky-regime results are on disk and not in these tables: `results/closed_loop_sticky/map_a2/` and `oracle_a32/` (never aggregated into the summary) and `map_a64` (an arm of `results/closed_loop_sticky/summary.json`, not printed by `scripts/sprint8_tables.py`). So "alpha 32 has the highest mean" is among the alphas in the tables. The alpha-32 oracle is the one on the overview page: 26.9% of the floor's loss (22.4% to 31.4%), `run_constants.worth` of `docs/replay/data.js`, printed into `docs/overview/index.html` by `.venv/bin/python fleet/overview_build.py`.
 - **Longer shift.** Nothing shows the map's share growing over a 1,500-step shift:
   - The alpha-4 and oracle shares are within each other's CIs at 500 and 1,500 steps.
   - The alpha-32 point estimate is lower at 1,500 steps.
@@ -1510,7 +1519,7 @@ Against the CUSUM, which detects none: 11 windows to 0, one-sided exact sign tes
 - **Part 4's bar, read to the letter, passes against the CUSUM and fails against the map.** The bar (`docs/LITERATURE.md` Part 4, S14B rule) asks for at least 5 windows detected that the reference misses and none the other way, with a one-sided exact sign test. The reference is the CUSUM at no more than 1 false alarm per zone-hour, or the map at less than 177.8.
   - Against the map: the absence test has 11 the map misses, the map 31 the absence test misses, and they share none. This branch fails. The map at K 20 sits at 199.4, above the 177.8 it was set at.
   - Against the CUSUM: the CUSUM detects nothing on this run, so 11 to 0, p = 0.00049. This branch passes on windows.
-  - The bar sets the reference's false-alarm budget but not the candidate's. The absence test passes the CUSUM branch at 341.2 false alarms per zone-hour, against the CUSUM's 0 forecast rows on the blind run. A detector that flags hundreds of cells an hour will beat one that flags nothing. This docs job therefore reads the CUSUM branch as no evidence of early warning. The bar was also written for the 50 windows of the 500-step run, not this run. **Whether the CUSUM branch counts is the operator's call.**
+  - The bar sets the reference's false-alarm budget but not the candidate's. The absence test passes the CUSUM branch at 341.2 false alarms per zone-hour, against the CUSUM's 0 forecast rows on the blind run. A detector that flags hundreds of cells an hour will beat one that flags nothing. This docs job therefore reads the CUSUM branch as no evidence of early warning. The bar was also written for the 50 windows of the 500-step run, not this run. **Whether the CUSUM branch counts is the operator's call.** (No call is recorded in this repo; no further experiments since 6 Nov 2026.)
 - **Map (u): 31 of 661 (4.7%) at K 20, against 6 of 50 (12%) on the 500-step run.** False alarms are 199.4 per zone-hour on the reference and 216.5 outside windows, against 177.8 and 175.1. The seeds differ (see caveats), so this is no evidence that longer history helps or hurts the map.
 - **CUSUM (u): it flagged nothing in 8 hours on seeds 100-109.** It wrote 0 forecast rows on the blind run, where the 500-step run on seeds 0-9 gave 2 of 50. Its defaults come from S10I, so this is held-out.
 
@@ -1583,7 +1592,7 @@ S14A = the bounded rule of (s), files `-sb`; S14D (PR #54) = the same rule with 
 - **"Stopped next to" mixes two cases, and the results files cannot separate them.** It is the label both when the neighbour is off the route and when the stopped robot reports no route (`nodeStates` absent or `[]`). The lane report's check on s10-none zone 0 found 5 of its 11 traffic stops with `nodeStates []`. So the on-route shares are a floor on how often the neighbour stands on the route. They are not evidence that the rest stood beside it.
 - **On route is geometry, not proof of blocking.** Part 6 row 6 calls the next-node test "a directional geometry fact, still not Part 5 §2's 'blocked by'". A planner log would prove it. The operator chose "Blocked by" for this case, and the client text overstates it by that much (lane report).
 - **"Traffic wait" changed meaning.** In (s) it labels every traffic stop; in (v) only the on-route ones. Compare (s) and (v) by cause key, not by label.
-- The README text and the pages before this section still carry the S14A strings ("Robot fault", "Blocked by a faulted robot"); renaming them is not done here.
+- The README text and the pages before this section still carry the S14A strings ("Robot fault", "Blocked by a faulted robot"); renaming them is not done here (nor later; no further experiments since 6 Nov 2026).
 - The on-route choice can change which robot is named as the blocker on routed streams. Its effect on grades and lessons was not measured (lane report, review).
 - One seed set (0-9) and one 500-step shift per simulator run; no count in (v) has a CI. macOS arm64 only (pyastar2d tie-break).
 
@@ -1638,7 +1647,6 @@ Alert latency = the rule's first alert overlapping the label minus the start of 
 - **The S15A line was read on the lane's dev run before the queue run.** The queue run reproduces the same counts. It is still one deterministic computation on one log, not a replication.
 - **Rule thresholds:** N0-60 and the N2 windows other than 180 s are our variations of editable vendor examples, not shipped defaults (Part 8 Verdict 1). N1 and N2 on MoRoOp use 0.5 m cells, so 2 m quantises to within one cell.
 - **S15B is per run at 10 zones (one run at 30), so every ρ is coarse.** The supports and commodity thresholds are ours (Part 8 section 3). Jobs read AGVs only, while truth and the blocking denominator include pickers (deviations 1-4 in the file).
-- **Both results files record absolute local paths** (`src.moroop_dir` in `stall_baseline.json`, `runs.*.deadlock.path` in `duration_spread.json`). Scrub them before any public copy.
 - One seed set (0-9) and one 500-step shift per simulator run, no CI on any count or ρ. macOS arm64 only (pyastar2d tie-break).
 
 ## Sprint 16: the real log's own labels: diagnostics, dispatcher events, the authors' cleaning (2026-10-23)

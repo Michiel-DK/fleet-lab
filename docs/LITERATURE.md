@@ -255,7 +255,7 @@ Lens or CORE; see Part 7.)*
 ## Part 2: fleet management, deadlock, utilisation, connectivity (2026-10-20)
 
 Scope: the field the Sprint 12 lanes build into: S12A, a per-robot time budget, and S12B, a deadlock finder and a WiFi
-gap map (laptop-scheduler `jobs/wr-lane-s12a-time-budget.md`, `jobs/wr-lane-s12b-deadlock-gapmap.md`; neither merged
+gap map (a private repo, `jobs/wr-lane-s12a-time-budget.md`, `jobs/wr-lane-s12b-deadlock-gapmap.md`; neither merged
 when this was written). The rules are as in Part 1. One pass on 2026-10-20 with WebSearch and WebFetch only; the query
 log is in `reports/wr-dev-lit-fleet-management.md`. **Coverage:** Semantic Scholar was not queried
 and Google Scholar was not tried. Crossref answered 429 twice, and both lookups resolved on retry or by another route.
@@ -475,7 +475,7 @@ fronts a pitch.
 
 ## Part 2b: MoRoOp and single-robot operation logs (2026-10-21)
 
-Scope: the check before S13A (laptop-scheduler `jobs/wr-lane-s13a-moroop-budget.md`). WebFetch, WebSearch, curl and the
+Scope: the check before S13A (a private repo, `jobs/wr-lane-s13a-moroop-budget.md`). WebFetch, WebSearch, curl and the
 GitHub API, no parquet downloaded; all fetches ran 2026-10-20 (the brief expected the 21st), hence `verified@2026-10-20`;
 query log `reports/wr-dev-lit-moroop.md`. Ranks: **A** = paper full text or card; **A-** = counts the
 Hugging Face viewer computed from the released files (`/info`, `/statistics`, `/first-rows`: beyond "card and file
@@ -798,7 +798,7 @@ fronts a pitch.
 
 ## Part 4: service-time bounds, stall causes, traffic absence (2026-10-21)
 
-Scope: the check before S14A and S14B (laptop-scheduler `jobs/wr-lane-s14a-servicing-bound.md`,
+Scope: the check before S14A and S14B (a private repo, `jobs/wr-lane-s14a-servicing-bound.md`,
 `jobs/wr-lane-s14b-traffic-absence.md`). Three research passes on 2026-10-21 (WebSearch, WebFetch, curl); the main
 session re-fetched the quoted pages and grepped the patent texts for every number used. Query log:
 `reports/wr-dev-lit-s14.md`. Ranks as in Part 2, patents their own class; all verified@2026-10-21.
@@ -1322,7 +1322,7 @@ its harvest.
 
 ## Part 8: the naive stall rule and duration spread as a congestion proxy (2026-10-23)
 
-Scope: the two builds the operator's 23 Oct decision puts before the page (laptop-scheduler
+Scope: the two builds the operator's 23 Oct decision puts before the page (a private repo,
 `jobs/wr-lane-s15a-naive-stall-baseline.md`, `jobs/wr-lane-s15b-duration-spread.md`): measure the page's "real stalls"
 and blocking figures against the two vendor methods COMPETITION pass 4 found (InOrbit, OTTO), on data already on disk.
 One pass on 2026-10-23 (WebSearch, curl of the InOrbit developer doc and the FHWA report, OpenAlex, CORE API v3),
@@ -1433,7 +1433,7 @@ undecided for that run.
 
 ## Part 9: ROS diagnostics as the fault label, dispatcher events, the authors' cleaning (2026-10-23)
 
-Scope: the check before S16A and S16B (laptop-scheduler `jobs/wr-lane-s16a-moroop-faults.md`,
+Scope: the check before S16A and S16B (a private repo, `jobs/wr-lane-s16a-moroop-faults.md`,
 `jobs/wr-lane-s16b-moroop-dispatch.md`). One pass on 2026-10-23 (curl of GitHub raw files and the API, ros.org, the arXiv
 HTML, wheel.me; OpenAlex; CORE API v3), so `verified@2026-10-23` throughout. Query log: `reports/wr-dev-lit-s16.md`.
 Ranks as in Part 2 (A read, B inferred from A, F guess); UNTESTED = the doc tree exists but is closed to us. The
@@ -1547,7 +1547,7 @@ MoRoOp record, so by the Part 7 rule that is **one index**.
 
 ## Part 10: keeping less of a fleet log without losing the answers (2026-10-30)
 
-Scope: the check before S18A (laptop-scheduler `jobs/wr-lane-s18a-keep-what-matters.md`). The premise is first-hand from
+Scope: the check before S18A (a private repo, `jobs/wr-lane-s18a-keep-what-matters.md`). The premise is first-hand from
 the operator (30 Oct): buyers say fleet logs are too big. One pass on 2026-10-30 (curl of GitHub raw files, Formant's
 `llms.txt` index, the InOrbit `/docs` page, an AVEVA conference PDF, OpenAlex, CORE API v3), so `verified@2026-10-30`
 throughout. Query log: `reports/wr-dev-lit-s18.md`. Ranks as in Part 2; vendor ranks as in
@@ -1660,7 +1660,7 @@ are kept, and the report has the diff.
 
 ## Part 11: fleet log shapes a converter must read (2026-10-30)
 
-Scope: the check before S19B (laptop-scheduler `jobs/wr-lane-s19b-converter.md`): a mapping file that takes a fleet log
+Scope: the check before S19B (a private repo, `jobs/wr-lane-s19b-converter.md`): a mapping file that takes a fleet log
 in another shape to the fleet-state contract (`fleet_analyser/parse.py` REQUIRED_FIELDS: headerId, timestamp,
 serialNumber, orderId, agvPosition {x, y int}, driving, errors, loads; optional theta, nodeStates, paused) with no new
 code. One pass on 2026-10-30 (curl of GitHub raw files and tag shas, ros.org REPs, docs.formant.io, docs.ottomotors.com,
