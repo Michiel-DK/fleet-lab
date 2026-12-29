@@ -12,7 +12,7 @@ The repo was first named `warehouse-rl`, after the original question (the Python
 
 The work was produced with an agent pipeline, Claude Code lanes with adversarial reviewers behind a test gate, under the rules in `CLAUDE.md`; the commits carry the trailers. Direction, kill criteria, the reward design and every change to a metric were the author's decisions. `docs/PROCESS.md` says what the pipeline did and what the author did.
 
-This page is the summary; the lab notebook, in sprint order, is [docs/notebook.md](docs/notebook.md). The confidence intervals behind each row are in the notebook section the row points to: "Sprint N" and the letters (a) to (y) are its headings, also where another file here says "README (j)" or "README Sprint 5". The notebook was moved out of this page unchanged, so "this README" in it means the notebook, and the file paths and links in it are written from the repository root.
+This page is the summary; the lab notebook, in sprint order, is [docs/notebook.md](docs/notebook.md). The confidence intervals behind each row are in the notebook section the row points to: "Sprint N" and the letters (a) to (y) are its headings, also where another file here says "README (j)" or "README Sprint 5". The notebook was moved out of this page unchanged, so "this README" in it means the notebook.
 
 ## What was tried, and what survived
 
