@@ -72,7 +72,7 @@ It needs a log in the fleet-state contract (`docs/SCOPE.md` "S5A", files named `
 
 Descriptive, not graded: this log carries no right answers, so no figure here is a hit rate. The blocking number compares shifts; it does not say where.
 
-Negative cell coordinates are accepted: `hotspots.png`, which the last step (`fleet/report.py`) also draws, starts its grid at the lowest coordinate when that is below 0, and its axes show the log's own cells. Before 29 Dec 2026 that step exited 1 with an `IndexError` on MoRoOp shift 1; on other logs a negative cell could be drawn at the wrong place. `fleet/tests/test_fleet_run_on_log.py` now expects exit 0 on that shift.
+Negative cell coordinates are accepted: `hotspots.png`, which the last step (`fleet/report.py`) also draws, starts its grid at the lowest coordinate when that is below 0, and its axes show the log's own cells. Before 29 Dec 2026 that step exited 1 with an `IndexError` on MoRoOp shift 1; on shift 6 it drew two negative cells at the wrong place. `fleet/tests/test_fleet_run_on_log.py` now expects exit 0 on that shift.
 
 A log in any other shape needs an adapter; `fleet/adapters/moroop.py` is the worked example.
 
