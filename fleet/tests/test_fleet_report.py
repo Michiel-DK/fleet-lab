@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 for _p in (ROOT / "fleet", ROOT / "src", ROOT / "scripts"):
@@ -125,6 +126,42 @@ class TestSections(unittest.TestCase):
         text = report.report_run(MemoryStore(), "r")
         self.assertIn("0 countable episodes (excluded: left_censored 0, interrupted 0, open 0).", text)
         self.assertIn("- p50: n/a", text)
+
+
+class TestPlotCells(unittest.TestCase):
+    """plot_hotspots draws each count at the episode's own cell, negative coordinates included (the MoRoOp log has them)."""
+
+    def drawn(self, cells):
+        """({(x, y): count} at the data coordinates the image puts it, the extent) for one zone with these episode cells."""
+        from matplotlib.axes import Axes
+
+        real, calls = Axes.imshow, []
+
+        def spy(ax, grid, **kw):
+            im = real(ax, grid, **kw)
+            calls.append((grid, im.get_extent()))
+            return im
+
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(Axes, "imshow", spy):
+            report.plot_hotspots([ep("R1", 100 * i, 40, cell=c) for i, c in enumerate(cells)], Path(tmp) / "h.png")
+        self.assertEqual(len(calls), 1)
+        grid, (left, right, bottom, top) = calls[0]
+        self.assertEqual((right - left, bottom - top), (len(grid[0]), len(grid)))  # one unit per cell
+        return {(col + left + 0.5, row + top + 0.5): n for row, line in enumerate(grid) for col, n in enumerate(line)
+                if n}, (left, right, bottom, top)
+
+    def test_only_negative_y_does_not_crash(self):
+        # inject: size the grid from max(y) + 1 alone (IndexError, the MoRoOp shift 1 case)
+        self.assertEqual(self.drawn([(9, -3)])[0], {(9, -3): 1})
+
+    def test_negative_cells_are_not_wrapped_onto_other_cells(self):
+        # inject: index grid[y][x] without the offset ((9, -3) lands on row 3 of 6 and (-2, 4) on column 8), or drop extent
+        cells = [(9, -3), (9, -3), (-2, 4), (0, 0), (9, 5)]
+        self.assertEqual(self.drawn(cells)[0], {(9, -3): 2, (-2, 4): 1, (0, 0): 1, (9, 5): 1})
+
+    def test_non_negative_cells_keep_the_origin_at_zero(self):
+        # inject: start the grid at min(x), min(y) instead of min(0, ...)
+        self.assertEqual(self.drawn([(3, 2), (5, 7)]), ({(3, 2): 1, (5, 7): 1}, (-0.5, 5.5, 7.5, -0.5)))
 
 
 class TestFiles(unittest.TestCase):
