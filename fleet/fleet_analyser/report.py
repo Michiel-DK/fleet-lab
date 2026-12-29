@@ -142,7 +142,8 @@ def report_run(store, run, budget=None):
 
 
 def plot_hotspots(eps, path):
-    """One heatmap per zone of episode count per cell (matplotlib Agg)."""
+    """One heatmap per zone of episode count per cell (matplotlib Agg). The grid starts at 0, or at the lowest coordinate when
+    that is negative; the axes show the log's own cell coordinates."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -155,11 +156,13 @@ def plot_hotspots(eps, path):
         axes[0][0].set_axis_off()
     for ax, zone in zip(axes[0], zones):
         cells = [_cell(e) for e in eps if str(e["zone"]) == zone]
-        w, h = max(c[0] for c in cells) + 1, max(c[1] for c in cells) + 1
+        x0, y0 = min(0, min(c[0] for c in cells)), min(0, min(c[1] for c in cells))
+        w, h = max(c[0] for c in cells) + 1 - x0, max(c[1] for c in cells) + 1 - y0
         grid = [[0] * w for _ in range(h)]
         for x, y in cells:
-            grid[y][x] += 1
-        im = ax.imshow(grid, cmap="viridis", origin="upper")
+            grid[y - y0][x - x0] += 1
+        im = ax.imshow(grid, cmap="viridis", origin="upper",
+                       extent=(x0 - 0.5, x0 + w - 0.5, y0 + h - 0.5, y0 - 0.5))
         ax.set_title(f"zone {zone}: episodes per cell")
         ax.set_xlabel("x")
         ax.set_ylabel("y")

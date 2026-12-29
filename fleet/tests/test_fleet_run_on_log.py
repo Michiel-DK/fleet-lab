@@ -164,13 +164,13 @@ class TestMoroopShift1(unittest.TestCase):
             out = Path(d) / "out"
             r = cli("--glob", link / "*.jsonl.gz", "--stations", st, "--station-radius", 1, "--servicing-max-s", "auto",
                     "--out", out)
-            # Known, not fixed here (report.py is out of scope): on this shift the report step ends in an IndexError, because
-            # fleet_analyser/report.py plot_hotspots indexes grid[y][x] and the open station_overrun episode sits at cell
-            # (9, -3). So exit 0 is NOT asserted: the step order and timebudget.json (written before the report step) are.
-            self.assertIn(r.returncode, (0, 1), r.stdout + r.stderr)
-            if r.returncode == 1:
-                self.assertIn("IndexError", r.stderr)
-                self.assertIn("plot_hotspots", r.stderr)
+            # This shift has an episode at cell (9, -3): the report step must draw it and the run must finish.
+            # inject: index the heatmap grid without the offset in fleet_analyser/report.py plot_hotspots (IndexError, exit 1)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            text = (out / "report.md").read_text()
+            self.assertTrue(text.startswith("<!-- run_on_log header -->"))
+            self.assertIn("cell 9--3: 1", text)
+            self.assertTrue((out / "hotspots.png").read_bytes().startswith(b"\x89PNG"))
             got = json.loads((out / "timebudget.json").read_text())["zones"][""]["totals"]["share"]
         self.assertEqual(got, want)  # exact equality held (same 9 buckets); no tolerance used
 
